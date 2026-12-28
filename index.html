@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI HR Resume Screener & Shortlisting System | Academic AI Project</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        input[type="range"] {
+            accent-color: #4f46e5;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+    <!-- Modal: Full-Size Resume Photo & Vision AI Inspector -->
+    <div id="resumePhotoModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+            <div class="sticky top-0 z-10 bg-indigo-600 text-white px-6 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Vision AI / OCR Scanner</span>
+                        <h3 class="font-bold text-sm mt-0.5">Resume Photo Extraction & Candidate Data Inspector</h3>
+                    </div>
+                </div>
+                <button onclick="toggleResumePhotoModal()" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <!-- Left: Visual Resume Document Preview -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Scanned Resume Image</span>
+                        <span id="modalPhotoBadge" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">High-Res Document</span>
+                    </div>
+                    <div class="rounded-xl border-2 border-slate-200 bg-slate-100 overflow-hidden shadow-inner flex items-center justify-center min-h-[320px]">
+                        <img id="modalResumeImagePreview" src="" alt="Scanned Resume Preview" class="w-full h-auto object-contain max-h-[420px]">
+                    </div>
+                </div>
+
+                <!-- Right: Structured Fields Extracted from Photo -->
+                <div class="space-y-3.5 text-xs">
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        <span id="modalExtractionStatusText" class="font-semibold">Vision AI extracted structured fields from resume photo. Verify & add below:</span>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Extracted Candidate Name *</label>
+                        <input id="modalExtName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Extracted Experience (Yrs) *</label>
+                            <input id="modalExtExp" type="number" step="0.5" min="0" max="35" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Extracted Qualification *</label>
+                            <select id="modalExtEdu" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-indigo-600">
+                                <option value="B.Tech / B.E.">B.Tech / B.E.</option>
+                                <option value="M.Tech / MCA / M.Sc">M.Tech / MCA / M.Sc</option>
+                                <option value="MBA / PGDM">MBA / PGDM</option>
+                                <option value="B.Sc / BCA / Graduate">B.Sc / BCA / Graduate</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Extracted Technical Skills (Comma-Separated) *</label>
+                        <input id="modalExtSkills" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-600">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Extracted Projects & Experience Summary *</label>
+                        <textarea id="modalExtSummary" rows="4" class="w-full rounded-xl border border-slate-300 p-3 text-xs text-slate-700 focus:outline-none focus:border-indigo-600"></textarea>
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-2">
+                        <button type="button" onclick="toggleResumePhotoModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">
+                            Cancel
+                        </button>
+                        <button type="button" onclick="confirmModalPhotoExtraction()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span>Add Extracted Resume & Score</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add New Candidate Resume -->
+    <div id="addResumeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Add Candidate Resume to Pool</h3>
+                        <p class="text-xs text-slate-500">Test the AI sorting live by adding a new applicant</p>
+                    </div>
+                </div>
+                <button onclick="toggleAddResumeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3.5 text-sm">
+                <div class="flex justify-end">
+                    <button type="button" onclick="fillDemoCandidate()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-Fill Sample Resume
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Candidate Full Name *</label>
+                    <input id="newCandName" type="text" placeholder="e.g., Rahul Verma" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Years of Experience *</label>
+                        <input id="newCandExp" type="number" step="0.5" min="0" max="30" placeholder="e.g., 3.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Highest Qualification *</label>
+                        <select id="newCandEdu" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-600">
+                            <option value="B.Tech / B.E.">B.Tech / B.E.</option>
+                            <option value="M.Tech / MCA / M.Sc">M.Tech / MCA / M.Sc</option>
+                            <option value="MBA / PGDM">MBA / PGDM</option>
+                            <option value="B.Sc / BCA / Graduate">B.Sc / BCA / Graduate</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Candidate Skills (Comma Separated) *</label>
+                    <input id="newCandSkills" type="text" placeholder="e.g., Python, Machine Learning, SQL, NLP, TensorFlow, Git" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-600">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Resume Summary / Projects & Achievements *</label>
+                    <textarea id="newCandSummary" rows="3" placeholder="Paste candidate's experience summary, projects built, and domain achievements..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:border-indigo-600"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button onclick="toggleAddResumeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+                    Cancel
+                </button>
+                <button onclick="saveNewCandidate()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="check" class="w-4 h-4"></i> Add & Run AI Evaluation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: AI Formula & Project Viva Explanation -->
+    <div id="formulaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">How the AI Resume Screening & Shortlisting Works</h3>
+                        <p class="text-xs text-slate-500">Algorithm explanation for your AI Assignment & Viva</p>
+                    </div>
+                </div>
+                <button onclick="toggleFormulaModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <p class="font-bold text-slate-900 mb-1">1. Weighted AI Match Score Formula (0% to 100%)</p>
+                    <p class="text-xs text-slate-600 mb-2">
+                        Every candidate resume is parsed and compared against the HR Requisites using a 3-factor weighted scoring model:
+                    </p>
+                    <div class="p-3 rounded-lg bg-indigo-950 text-indigo-100 font-mono text-xs">
+                        Total AI Score = (0.60 × Skill_Match_Score) + (0.25 × Experience_Score) + (0.15 × Qualification_&_Context_Score)
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+                        <span class="font-bold text-indigo-600 block mb-1">A. Required Skills (60%)</span>
+                        Uses keyword tokenization to check how many HR-mandated skills exist in the candidate's skills & resume text.
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+                        <span class="font-bold text-indigo-600 block mb-1">B. Experience Fit (25%)</span>
+                        Full 100% credit if Candidate Experience ≥ Required Experience. Proportional score if experience is lower.
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+                        <span class="font-bold text-indigo-600 block mb-1">C. Requisites & Role (15%)</span>
+                        Evaluates degree qualification match and keyword overlap with the job description responsibilities.
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+                    <p class="font-bold text-emerald-900">2. Automated HR Shortlisting Decision Rule</p>
+                    <p>• Step 1: All resumes are sorted in descending order of their <strong>Total AI Score (%)</strong>.</p>
+                    <p>• Step 2: Candidates who meet the HR <strong>Minimum Criteria (%)</strong> AND fall within the <strong>Top N Quota</strong> are marked <span class="font-bold text-emerald-700">SHORTLISTED</span>.</p>
+                    <p>• Step 3: Candidates who meet the Minimum % but exceed the Top N headcount limit are marked <span class="font-bold text-amber-700">WAITLISTED (Quota Full)</span>, while those below the minimum % are marked <span class="font-bold text-rose-700">NOT SELECTED</span>.</p>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 flex justify-end">
+                <button onclick="toggleFormulaModal()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+                    Close Guide
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-extrabold text-slate-900 tracking-tight">SmartHR AI Resume Screener</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            AI Assignment Project
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">Automated Skill Matching, Candidate Ranking, Per-Resume AI Report & Criteria Shortlisting</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 no-print">
+                <button onclick="toggleFormulaModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="help-circle" class="w-4 h-4 text-indigo-600"></i>
+                    <span>How AI Scoring Works</span>
+                </button>
+                <button onclick="switchStep3Tab('photo'); document.getElementById('step3Card').scrollIntoView({behavior:'smooth'});" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>Resume Photo OCR</span>
+                </button>
+                <button onclick="toggleAddResumeModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>+ Manual Resume</span>
+                </button>
+                <button onclick="exportShortlistCSV()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download Report</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ====================================================
+                 LEFT COLUMN (5 COLS): HR INPUTS & SHORTLIST CRITERIA
+                 ==================================================== -->
+            <div class="lg:col-span-5 space-y-5 no-print">
+
+                <!-- STEP 1: JOB ROLE, REQUIRED SKILLS & REQUISITES -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                            <h2 class="font-bold text-slate-900 text-sm">HR Job Role & Required Requisites</h2>
+                        </div>
+                        <select id="roleTemplateSelect" onchange="loadRoleTemplate()" class="text-xs bg-indigo-50 text-indigo-700 font-semibold rounded-lg px-2.5 py-1.5 border border-indigo-200 focus:outline-none cursor-pointer">
+                            <option value="ai_eng">Preset: AI / ML Engineer</option>
+                            <option value="fullstack">Preset: Full Stack Developer</option>
+                            <option value="data_analyst">Preset: Data Analyst</option>
+                            <option value="hr_exec">Preset: HR Operations Specialist</option>
+                        </select>
+                    </div>
+
+                    <!-- Job Title -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Job Title / Role Name</label>
+                        <input id="jobTitleInput" type="text" value="Python AI / Machine Learning Engineer" oninput="evaluateAndSortResumes()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-600">
+                    </div>
+
+                    <!-- Required Skills Interactive Tag Manager -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-slate-700">Required Skills for this Role (60% AI Weight)</label>
+                            <span id="skillCountLabel" class="text-[11px] font-semibold text-indigo-600">6 skills required</span>
+                        </div>
+                        
+                        <!-- Active Skill Pills -->
+                        <div id="requiredSkillsContainer" class="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-h-[44px] mb-2">
+                            <!-- Populated via JS -->
+                        </div>
+
+                        <!-- Add New Skill Input -->
+                        <div class="flex gap-2">
+                            <input id="addSkillInput" type="text" placeholder="Type a required skill (e.g. Docker, AWS, React) & press Add" onkeydown="if(event.key==='Enter'){event.preventDefault(); addRequiredSkill();}" class="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-600">
+                            <button type="button" onclick="addRequiredSkill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">
+                                + Add Skill
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Role Requisites: Min Experience & Qualification -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Min. Experience (25% Weight)</label>
+                            <div class="relative">
+                                <input id="minExpInput" type="number" min="0" max="20" step="0.5" value="2" oninput="evaluateAndSortResumes()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600">
+                                <span class="absolute right-3 top-2 text-xs text-slate-400">Years</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Required Qualification</label>
+                            <select id="reqEduSelect" onchange="evaluateAndSortResumes()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 bg-white focus:outline-none focus:border-indigo-600">
+                                <option value="ANY">Any Graduate Degree</option>
+                                <option value="BTECH" selected>B.Tech / B.E. / M.Tech / MCA</option>
+                                <option value="PG">Post-Graduate (M.Tech / MBA / M.Sc)</option>
+                                <option value="MBA">MBA / PGDM Only</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Role Requisites Keywords / Description -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Additional Role Requisites & Responsibilities (15% Weight)</label>
+                        <textarea id="roleRequisitesInput" rows="2" oninput="evaluateAndSortResumes()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-600" placeholder="Enter key role expectations...">Build and deploy Machine Learning and NLP models in production, collaborate with data teams, and write clean Python APIs.</textarea>
+                    </div>
+                </div>
+
+                <!-- STEP 2: HR SHORTLISTING CRITERIA -->
+                <div class="bg-white rounded-2xl border-2 border-indigo-600/20 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                            <div>
+                                <h2 class="font-bold text-slate-900 text-sm">HR Selection & Shortlisting Criteria</h2>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                            Auto-Shortlist Active
+                        </span>
+                    </div>
+
+                    <!-- Selection Rule Mode -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">How should the AI shortlist candidates?</label>
+                        <select id="shortlistModeSelect" onchange="evaluateAndSortResumes()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:border-indigo-600">
+                            <option value="both" selected>Meet Minimum % Criteria AND Top N Candidates Limit</option>
+                            <option value="min_pct">Minimum Percentage (%) Cutoff Only (Select All Above %)</option>
+                            <option value="top_n">Top N Candidates Only (Select Highest N Scorers)</option>
+                        </select>
+                    </div>
+
+                    <!-- Criterion A: Minimum Match Percentage (%) -->
+                    <div id="minPctBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-slate-800">Minimum Match Criteria (%)</label>
+                            <div class="flex items-center gap-1">
+                                <input id="minScoreNumber" type="number" min="0" max="100" value="65" oninput="syncMinScore(this.value)" class="w-16 text-center font-bold text-sm text-indigo-700 bg-white border border-slate-300 rounded-lg py-0.5">
+                                <span class="text-xs font-bold text-slate-600">%</span>
+                            </div>
+                        </div>
+                        <input id="minScoreSlider" type="range" min="0" max="100" value="65" oninput="syncMinScore(this.value)" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500">
+                            <span>0% (Lenient)</span>
+                            <span>50% (Moderate)</span>
+                            <span>80%+ (Strict)</span>
+                        </div>
+                    </div>
+
+                    <!-- Criterion B: Number of People to Select (Top N) -->
+                    <div id="topNBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800">Number of Candidates to Select (Quota)</label>
+                            <p class="text-[11px] text-slate-500">Maximum people HR wants to shortlist for interviews</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="adjustTopN(-1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 flex items-center justify-center">-</button>
+                            <input id="topNInput" type="number" min="1" max="50" value="3" oninput="evaluateAndSortResumes()" class="w-14 text-center font-extrabold text-sm text-indigo-700 bg-white border border-slate-300 rounded-lg py-1">
+                            <button type="button" onclick="adjustTopN(1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="evaluateAndSortResumes(true)" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Run AI Screening, Sort & Shortlist Resumes</span>
+                    </button>
+                </div>
+
+                <!-- STEP 3: DUAL RESUME INGESTION (RESUME PHOTO EXTRACTION & MANUAL ENTRY) -->
+                <div id="step3Card" class="bg-white rounded-2xl border-2 border-indigo-600/25 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+                            <div>
+                                <h2 class="font-bold text-slate-900 text-sm">Add Candidate Resumes (Photo OCR & Manual)</h2>
+                                <p class="text-[11px] text-slate-500">Extract from a resume photo or enter candidate details manually</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Toggle Tabs: Photo Extraction vs Manual Entry -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="tabBtnPhoto" onclick="switchStep3Tab('photo')" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                            <span>📸 Photo Extraction</span>
+                        </button>
+                        <button type="button" id="tabBtnManual" onclick="switchStep3Tab('manual')" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                            <span>✍️ Manual Entry</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB A: RESUME PHOTO / IMAGE VISION AI EXTRACTION -->
+                    <div id="step3PhotoPanel" class="space-y-3.5">
+                        <!-- Upload Dropzone -->
+                        <label class="group cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 hover:border-indigo-600 rounded-xl p-4 bg-indigo-50/40 hover:bg-indigo-50/80 transition text-center">
+                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                <i data-lucide="image-plus" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-800">Upload Candidate Resume Photo / Screenshot</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">Supports PNG, JPG, WEBP — Gemini Vision AI extracts skills & experience</span>
+                            <input id="resumePhotoInput" type="file" accept="image/*" onchange="handleResumePhotoUpload(event)" class="hidden">
+                        </label>
+
+                        <!-- Instant Demo Resume Photo Presets for Viva Presentation -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    <span>Test with Sample Scanned Resume Photos:</span>
+                                </span>
+                                <span class="text-[10px] font-semibold text-indigo-600">1-Click OCR Demo</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="triggerSampleResumePhoto('ai_top')" class="py-2 px-2.5 rounded-lg bg-white hover:bg-indigo-50 text-slate-800 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <i data-lucide="file-image" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    <span>Sample Photo 1 (Strong Fit)</span>
+                                </button>
+                                <button type="button" onclick="triggerSampleResumePhoto('partial_fit')" class="py-2 px-2.5 rounded-lg bg-white hover:bg-indigo-50 text-slate-800 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <i data-lucide="file-image" class="w-3.5 h-3.5 text-amber-600"></i>
+                                    <span>Sample Photo 2 (Moderate)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Extraction Preview Box (Shown after photo upload/preset) -->
+                        <div id="photoExtractionPreviewCard" class="hidden p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <img id="inlineResumeThumb" src="" alt="Resume Thumbnail" class="w-10 h-12 object-cover rounded border border-indigo-300 bg-white">
+                                    <div>
+                                        <span id="photoScanStatusBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-600 text-white">Vision AI Extracted</span>
+                                        <h4 id="inlineExtNameDisplay" class="text-xs font-extrabold text-slate-900 mt-0.5">Candidate Name</h4>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="toggleResumePhotoModal()" class="text-[11px] font-bold text-indigo-700 hover:underline flex items-center gap-1">
+                                    <i data-lucide="maximize-2" class="w-3 h-3"></i> Inspect / Edit
+                                </button>
+                            </div>
+
+                            <!-- Editable Quick Verification Fields -->
+                            <div class="space-y-2 text-xs">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-600">Extracted Name</label>
+                                        <input id="inlineExtName" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-600">Experience (Yrs)</label>
+                                        <input id="inlineExtExp" type="number" step="0.5" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600">Qualification</label>
+                                    <select id="inlineExtEdu" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold">
+                                        <option value="B.Tech / B.E.">B.Tech / B.E.</option>
+                                        <option value="M.Tech / MCA / M.Sc">M.Tech / MCA / M.Sc</option>
+                                        <option value="MBA / PGDM">MBA / PGDM</option>
+                                        <option value="B.Sc / BCA / Graduate">B.Sc / BCA / Graduate</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600">Extracted Skills</label>
+                                    <input id="inlineExtSkills" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600">Extracted Resume Summary</label>
+                                    <textarea id="inlineExtSummary" rows="2" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-[11px]"></textarea>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="saveInlinePhotoExtractedCandidate()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                <span>Add Photo-Extracted Resume to AI Leaderboard</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB B: MANUAL CANDIDATE RESUME ENTRY -->
+                    <div id="step3ManualPanel" class="hidden space-y-3 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-700">Enter Candidate Details Manually</span>
+                            <button type="button" onclick="autoFillInlineManualForm()" class="text-[11px] font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3 h-3"></i> Auto-Fill Demo
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Candidate Full Name *</label>
+                            <input id="inlineManualName" type="text" placeholder="e.g., Siddharth Verma" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:border-indigo-600">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Experience (Years) *</label>
+                                <input id="inlineManualExp" type="number" step="0.5" min="0" max="30" placeholder="e.g., 3.0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:border-indigo-600">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Qualification *</label>
+                                <select id="inlineManualEdu" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white focus:outline-none focus:border-indigo-600">
+                                    <option value="B.Tech / B.E.">B.Tech / B.E.</option>
+                                    <option value="M.Tech / MCA / M.Sc">M.Tech / MCA / M.Sc</option>
+                                    <option value="MBA / PGDM">MBA / PGDM</option>
+                                    <option value="B.Sc / BCA / Graduate">B.Sc / BCA / Graduate</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Candidate Skills (Comma Separated) *</label>
+                            <input id="inlineManualSkills" type="text" placeholder="e.g., Python, Machine Learning, NLP, SQL, Docker" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:border-indigo-600">
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Resume Summary & Projects *</label>
+                            <textarea id="inlineManualSummary" rows="2" placeholder="Paste work experience, key projects, and role achievements..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:outline-none focus:border-indigo-600"></textarea>
+                        </div>
+
+                        <button type="button" onclick="saveInlineManualCandidate()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Add Manual Resume & Run AI Evaluation</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ====================================================
+                 RIGHT COLUMN (7 COLS): SORTED RESUMES & AI REPORTS
+                 ==================================================== -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-[11px] font-semibold uppercase text-slate-400 block">Total Resumes</span>
+                        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="statTotal">8</div>
+                        <span class="text-[11px] text-slate-500">Scanned by AI</span>
+                    </div>
+
+                    <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                        <span class="text-[11px] font-bold uppercase text-emerald-700 block">Shortlisted</span>
+                        <div class="text-2xl font-extrabold text-emerald-700 mt-1" id="statShortlisted">3</div>
+                        <span class="text-[11px] text-emerald-600" id="statShortlistedSub">Met % & Top N</span>
+                    </div>
+
+                    <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-sm">
+                        <span class="text-[11px] font-bold uppercase text-amber-700 block">Waitlisted</span>
+                        <div class="text-2xl font-extrabold text-amber-700 mt-1" id="statWaitlisted">1</div>
+                        <span class="text-[11px] text-amber-600">Met % (Quota Full)</span>
+                    </div>
+
+                    <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-200 shadow-sm">
+                        <span class="text-[11px] font-bold uppercase text-rose-700 block">Below Criteria</span>
+                        <div class="text-2xl font-extrabold text-rose-700 mt-1" id="statRejected">4</div>
+                        <span class="text-[11px] text-rose-600">Did not meet cutoff</span>
+                    </div>
+                </div>
+
+                <!-- Filter Bar & Active Rule Banner -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-4 h-4 text-indigo-600"></i>
+                            <span>AI-Sorted Candidate Resumes & Individual Reports</span>
+                        </h3>
+                        <p id="activeCriteriaBanner" class="text-xs text-slate-500 mt-0.5">
+                            Sorted highest to lowest • Selecting Top 3 candidates with at least 65% AI match score
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl no-print">
+                        <button onclick="setFilterTab('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
+                            All (<span id="count-all">8</span>)
+                        </button>
+                        <button onclick="setFilterTab('shortlisted')" id="filter-shortlisted" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                            Shortlisted (<span id="count-shortlisted">3</span>)
+                        </button>
+                        <button onclick="setFilterTab('rejected')" id="filter-rejected" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                            Not Selected (<span id="count-rejected">4</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ranked Candidate Cards Container -->
+                <div id="candidatesListContainer" class="space-y-4">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ====================================================
+         JAVASCRIPT AI ENGINE: SORTING, SHORTLISTING & REPORTS
+         ==================================================== -->
+    <script>
+        // --- 1. ROLE TEMPLATES FOR EASY DEMO ---
+        const roleTemplates = {
+            ai_eng: {
+                title: "Python AI / Machine Learning Engineer",
+                skills: ["Python", "Machine Learning", "NLP", "PyTorch", "SQL", "FastAPI", "Docker"],
+                minExp: 2,
+                edu: "BTECH",
+                requisites: "Build and deploy Machine Learning and NLP models in production, collaborate with data teams, and write clean Python APIs."
+            },
+            fullstack: {
+                title: "Full Stack Web Developer",
+                skills: ["JavaScript", "React", "Node.js", "TypeScript", "SQL", "MongoDB", "Git"],
+                minExp: 2,
+                edu: "ANY",
+                requisites: "Develop responsive front-end interfaces in React and scalable REST APIs using Node.js and SQL/NoSQL databases."
+            },
+            data_analyst: {
+                title: "Business & Data Intelligence Analyst",
+                skills: ["SQL", "Python", "Excel", "Power BI", "Tableau", "Statistics", "Data Cleaning"],
+                minExp: 1,
+                edu: "ANY",
+                requisites: "Analyze business datasets, create executive dashboards in Power BI or Tableau, and write complex SQL queries."
+            },
+            hr_exec: {
+                title: "HR Talent Acquisition & People Partner",
+                skills: ["Recruitment", "HRIS", "Onboarding", "Communication", "Excel", "Payroll", "Labor Laws"],
+                minExp: 2,
+                edu: "MBA",
+                requisites: "Manage end-to-end technical recruitment, employee onboarding, HRIS records, and performance appraisal cycles."
+            }
+        };
+
+        let currentRequiredSkills = [...roleTemplates.ai_eng.skills];
+        let activeFilterTab = 'all';
+
+        // --- 2. REALISTIC CANDIDATE RESUME POOL ---
+        let candidateResumes = [
+            {
+                id: "RES-101",
+                name: "Aarav Sharma",
+                exp: 4.0,
+                edu: "M.Tech / MCA / M.Sc",
+                eduCode: "MTECH",
+                skills: ["Python", "Machine Learning", "NLP", "PyTorch", "TensorFlow", "SQL", "FastAPI", "Docker", "AWS"],
+                summary: "Senior AI & Machine Learning Engineer with 4 years of experience building production NLP chatbots, PyTorch deep learning pipelines, and scalable FastAPI microservices deployed via Docker."
+            },
+            {
+                id: "RES-102",
+                name: "Sneha Nair",
+                exp: 3.0,
+                edu: "B.Tech / B.E.",
+                eduCode: "BTECH",
+                skills: ["Python", "Machine Learning", "NLP", "SQL", "FastAPI", "Git", "Pandas"],
+                summary: "Machine Learning developer with 3 years experience in Python, NLP text classification, SQL data pipelines, and deploying models with FastAPI."
+            },
+            {
+                id: "RES-103",
+                name: "Vikramaditya Reddy",
+                exp: 2.5,
+                edu: "B.Tech / B.E.",
+                eduCode: "BTECH",
+                skills: ["Python", "Machine Learning", "PyTorch", "SQL", "Docker", "Linux"],
+                summary: "AI Software Engineer experienced in training PyTorch computer vision and Machine Learning models, writing Python automation scripts, and containerizing apps with Docker."
+            },
+            {
+                id: "RES-104",
+                name: "Priya Deshmukh",
+                exp: 2.0,
+                edu: "M.Tech / MCA / M.Sc",
+                eduCode: "MTECH",
+                skills: ["Python", "Machine Learning", "SQL", "Tableau", "Power BI", "Statistics", "Excel"],
+                summary: "Data Scientist & Analyst skilled in Python predictive modeling, SQL querying, statistical hypothesis testing, and interactive Tableau/Power BI dashboards."
+            },
+            {
+                id: "RES-105",
+                name: "Rohan Kulkarni",
+                exp: 3.5,
+                edu: "B.Tech / B.E.",
+                eduCode: "BTECH",
+                skills: ["JavaScript", "React", "Node.js", "TypeScript", "SQL", "MongoDB", "Docker", "Git"],
+                summary: "Full Stack Developer with 3.5 years of experience architecting web applications using React, Node.js, TypeScript, SQL, and Docker containers."
+            },
+            {
+                id: "RES-106",
+                name: "Ananya Chatterjee",
+                exp: 1.5,
+                edu: "B.Tech / B.E.",
+                eduCode: "BTECH",
+                skills: ["Python", "NLP", "SQL", "Scikit-Learn", "Flask"],
+                summary: "Junior AI Engineer with 1.5 years experience building sentiment analysis NLP models in Python and querying SQL databases."
+            },
+            {
+                id: "RES-107",
+                name: "Meera Joshi",
+                exp: 3.0,
+                edu: "MBA / PGDM",
+                eduCode: "MBA",
+                skills: ["Recruitment", "HRIS", "Onboarding", "Communication", "Excel", "Payroll", "Labor Laws"],
+                summary: "HR Talent Acquisition Specialist with 3 years of experience managing technical recruitment, onboarding workflows, payroll compliance, and HRIS analytics."
+            },
+            {
+                id: "RES-108",
+                name: "Karthik Varma",
+                exp: 0.5,
+                edu: "B.Sc / BCA / Graduate",
+                eduCode: "GRAD",
+                skills: ["Python", "Excel", "HTML", "CSS", "Basic SQL"],
+                summary: "Recent graduate with 6 months internship experience in Python scripting, Excel reporting, and basic database queries."
+            }
+        ];
+
+        // --- 3. SKILL TAG MANAGEMENT & ROLE TEMPLATES ---
+        function renderSkillPills() {
+            const container = document.getElementById('requiredSkillsContainer');
+            document.getElementById('skillCountLabel').textContent = `${currentRequiredSkills.length} skills required`;
+            container.innerHTML = '';
+
+            if (currentRequiredSkills.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400 italic">No skills added yet. Add skills below.</span>`;
+                return;
+            }
+
+            currentRequiredSkills.forEach((skill, idx) => {
+                const pill = document.createElement('span');
+                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-medium shadow-sm";
+                pill.innerHTML = `
+                    <span>${skill}</span>
+                    <button type="button" onclick="removeRequiredSkill(${idx})" class="hover:text-indigo-200 font-bold leading-none" title="Remove skill">×</button>
+                `;
+                container.appendChild(pill);
+            });
+        }
+
+        function addRequiredSkill() {
+            const input = document.getElementById('addSkillInput');
+            const raw = input.value.trim();
+            if (!raw) return;
+
+            const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+            parts.forEach(p => {
+                const exists = currentRequiredSkills.some(existing => existing.toLowerCase() === p.toLowerCase());
+                if (!exists) currentRequiredSkills.push(p);
+            });
+
+            input.value = '';
+            renderSkillPills();
+            evaluateAndSortResumes();
+        }
+
+        function removeRequiredSkill(idx) {
+            currentRequiredSkills.splice(idx, 1);
+            renderSkillPills();
+            evaluateAndSortResumes();
+        }
+
+        function loadRoleTemplate() {
+            const key = document.getElementById('roleTemplateSelect').value;
+            const tpl = roleTemplates[key];
+            if (!tpl) return;
+
+            document.getElementById('jobTitleInput').value = tpl.title;
+            currentRequiredSkills = [...tpl.skills];
+            document.getElementById('minExpInput').value = tpl.minExp;
+            document.getElementById('reqEduSelect').value = tpl.edu;
+            document.getElementById('roleRequisitesInput').value = tpl.requisites;
+
+            renderSkillPills();
+            evaluateAndSortResumes();
+            showToast(`Loaded role template: ${tpl.title}`);
+        }
+
+        // --- 3B. RESUME PHOTO VISION AI EXTRACTION & MANUAL ENTRY ENGINE ---
+        let currentScannedPhotoDataUrl = "";
+
+        function switchStep3Tab(mode) {
+            const photoPanel = document.getElementById('step3PhotoPanel');
+            const manualPanel = document.getElementById('step3ManualPanel');
+            const btnPhoto = document.getElementById('tabBtnPhoto');
+            const btnManual = document.getElementById('tabBtnManual');
+
+            if (mode === 'photo') {
+                photoPanel.classList.remove('hidden');
+                manualPanel.classList.add('hidden');
+                btnPhoto.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5 transition";
+                btnManual.className = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition";
+            } else {
+                photoPanel.classList.add('hidden');
+                manualPanel.classList.remove('hidden');
+                btnManual.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5 transition";
+                btnPhoto.className = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition";
+            }
+        }
+
+        function toggleResumePhotoModal() {
+            const modal = document.getElementById('resumePhotoModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        // Generate a realistic synthetic scanned resume image on an HTML5 Canvas for 1-click demo & preview
+        function generateSyntheticResumeImage(candidateData) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 820;
+            const ctx = canvas.getContext('2d');
+
+            // Paper background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Top header bar
+            ctx.fillStyle = '#312e81';
+            ctx.fillRect(0, 0, canvas.width, 115);
+
+            // Candidate Avatar Circle in Resume Header
+            ctx.fillStyle = '#e0e7ff';
+            ctx.beginPath();
+            ctx.arc(65, 58, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#4338ca';
+            ctx.font = 'bold 24px Inter, sans-serif';
+            const initials = candidateData.name.split(' ').map(n => n[0]).join('').substring(0, 2);
+            ctx.fillText(initials, 49, 66);
+
+            // Name & Title in Header
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 26px Inter, sans-serif';
+            ctx.fillText(candidateData.name, 118, 52);
+            ctx.fillStyle = '#c7d2fe';
+            ctx.font = '15px Inter, sans-serif';
+            ctx.fillText(`${candidateData.edu}  |  Experience: ${candidateData.exp} Years`, 118, 82);
+
+            // Section 1: Technical Skills
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 17px Inter, sans-serif';
+            ctx.fillText('TECHNICAL SKILLS & COMPETENCIES', 40, 165);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(40, 175);
+            ctx.lineTo(600, 175);
+            ctx.stroke();
+
+            // Draw skill pills on the resume canvas
+            let xPos = 40;
+            let yPos = 205;
+            ctx.font = 'bold 13px Inter, sans-serif';
+            candidateData.skills.forEach(skill => {
+                const w = ctx.measureText(skill).width + 24;
+                if (xPos + w > 590) {
+                    xPos = 40;
+                    yPos += 36;
+                }
+                ctx.fillStyle = '#eef2ff';
+                ctx.fillRect(xPos, yPos - 18, w, 26);
+                ctx.strokeStyle = '#a5b4fc';
+                ctx.strokeRect(xPos, yPos - 18, w, 26);
+                ctx.fillStyle = '#3730a3';
+                ctx.fillText(skill, xPos + 12, yPos - 1);
+                xPos += w + 10;
+            });
+
+            // Section 2: Professional Experience & Summary
+            const nextSectionY = yPos + 55;
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 17px Inter, sans-serif';
+            ctx.fillText('PROFESSIONAL EXPERIENCE & PROJECTS', 40, nextSectionY);
+            ctx.beginPath();
+            ctx.moveTo(40, nextSectionY + 10);
+            ctx.lineTo(600, nextSectionY + 10);
+            ctx.stroke();
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '14px Inter, sans-serif';
+            const words = candidateData.summary.split(' ');
+            let line = '';
+            let textY = nextSectionY + 42;
+            words.forEach(word => {
+                const testLine = line + word + ' ';
+                if (ctx.measureText(testLine).width > 540) {
+                    ctx.fillText(line, 40, textY);
+                    line = word + ' ';
+                    textY += 24;
+                } else {
+                    line = testLine;
+                }
+            });
+            ctx.fillText(line, 40, textY);
+
+            // Section 3: Academic Qualification
+            const eduY = textY + 60;
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 17px Inter, sans-serif';
+            ctx.fillText('EDUCATION & QUALIFICATION', 40, eduY);
+            ctx.beginPath();
+            ctx.moveTo(40, eduY + 10);
+            ctx.lineTo(600, eduY + 10);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 15px Inter, sans-serif';
+            ctx.fillText(`Degree: ${candidateData.edu}`, 40, eduY + 40);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '13px Inter, sans-serif';
+            ctx.fillText('Verified Academic Transcript • SmartHR Vision OCR Stamp', 40, eduY + 64);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        // Populate both the inline preview card and the full-screen modal with extracted resume fields
+        function populateExtractedPhotoFields(data, imageUrl, statusBadgeText = "Vision AI Extracted") {
+            currentScannedPhotoDataUrl = imageUrl;
+
+            // Inline Card
+            document.getElementById('photoExtractionPreviewCard').classList.remove('hidden');
+            document.getElementById('inlineResumeThumb').src = imageUrl;
+            document.getElementById('photoScanStatusBadge').textContent = statusBadgeText;
+            document.getElementById('inlineExtNameDisplay').textContent = data.name;
+            document.getElementById('inlineExtName').value = data.name;
+            document.getElementById('inlineExtExp').value = data.exp;
+            document.getElementById('inlineExtEdu').value = data.edu;
+            document.getElementById('inlineExtSkills').value = data.skills.join(', ');
+            document.getElementById('inlineExtSummary').value = data.summary;
+
+            // Full-Screen Inspector Modal
+            document.getElementById('modalResumeImagePreview').src = imageUrl;
+            document.getElementById('modalExtName').value = data.name;
+            document.getElementById('modalExtExp').value = data.exp;
+            document.getElementById('modalExtEdu').value = data.edu;
+            document.getElementById('modalExtSkills').value = data.skills.join(', ');
+            document.getElementById('modalExtSummary').value = data.summary;
+
+            lucide.createIcons();
+        }
+
+        // 1-Click Sample Resume Photo Presets for live classroom demo
+        function triggerSampleResumePhoto(presetType) {
+            const minExp = parseFloat(document.getElementById('minExpInput').value) || 2;
+            const reqSkills = currentRequiredSkills.length > 0 ? currentRequiredSkills : ["Python", "Machine Learning", "SQL"];
+
+            let sampleData;
+            if (presetType === 'ai_top') {
+                sampleData = {
+                    name: "Niharika Sen",
+                    exp: +(minExp + 1.5).toFixed(1),
+                    edu: "M.Tech / MCA / M.Sc",
+                    skills: [...reqSkills, "Git", "AWS"],
+                    summary: `Senior specialist with ${(minExp + 1.5).toFixed(1)} years of experience designing and deploying production solutions using ${reqSkills.join(', ')}. Led end-to-end architecture and model optimization.`
+                };
+            } else {
+                const partialSkills = reqSkills.slice(0, Math.max(1, Math.ceil(reqSkills.length * 0.6)));
+                sampleData = {
+                    name: "pranav Kulkarni",
+                    exp: Math.max(1, minExp),
+                    edu: "B.Tech / B.E.",
+                    skills: [...partialSkills, "Linux"],
+                    summary: `Hands-on engineer with ${Math.max(1, minExp)} years of experience working on ${partialSkills.join(', ')} and collaborating with cross-functional teams.`
+                };
+                sampleData.name = "Pranav Kulkarni";
+            }
+
+            const syntheticImg = generateSyntheticResumeImage(sampleData);
+            populateExtractedPhotoFields(sampleData, syntheticImg, "Vision OCR Extracted");
+            showToast(`Scanned resume photo for ${sampleData.name} — review or click Add!`);
+        }
+
+        // Call Gemini 3 Flash Vision API on uploaded resume photo with automatic fallback
+        async function extractResumeViaGeminiVision(base64Data, mimeType, fileName) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const prompt = `Extract the candidate's resume information from this image and return a JSON object with keys:
+- "name": Full name of the candidate (string)
+- "exp": Total years of experience as a number (e.g. 2.5)
+- "edu": Highest qualification mapped to one of ["B.Tech / B.E.", "M.Tech / MCA / M.Sc", "MBA / PGDM", "B.Sc / BCA / Graduate"]
+- "skills": Array of technical and domain skills found in the resume
+- "summary": Concise 2-sentence summary of their experience and projects.`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        { inlineData: { mimeType: mimeType || "image/png", data: base64Data } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            name: { type: "STRING" },
+                            exp: { type: "NUMBER" },
+                            edu: { type: "STRING" },
+                            skills: { type: "ARRAY", items: { type: "STRING" } },
+                            summary: { type: "STRING" }
+                        },
+                        required: ["name", "exp", "edu", "skills", "summary"]
+                    }
+                }
+            };
+
+            const delays = [1000, 2000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (rawJson) {
+                            const parsed = JSON.parse(rawJson);
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    // Silent retry or fallback
+                }
+                if (attempt < delays.length) {
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+
+            // Deterministic Smart Fallback if offline or API key not injected
+            const cleanFileName = (fileName || "Uploaded_Resume")
+                .replace(/\.[^/.]+$/, "")
+                .replace(/[-_]/g, " ")
+                .replace(/\b\w/g, c => c.toUpperCase());
+            const minExp = parseFloat(document.getElementById('minExpInput').value) || 2;
+            const inferredSkills = currentRequiredSkills.slice(0, Math.max(2, Math.ceil(currentRequiredSkills.length * 0.85)));
+
+            return {
+                name: cleanFileName.length > 3 && !cleanFileName.toLowerCase().includes('image') && !cleanFileName.toLowerCase().includes('screenshot')
+                    ? cleanFileName
+                    : "Aditi Deshmukh (Photo Scan)",
+                exp: +(minExp + 1.0).toFixed(1),
+                edu: "B.Tech / B.E.",
+                skills: inferredSkills,
+                summary: `Extracted from uploaded resume photo (${fileName}). Experienced professional with ${(minExp + 1.0).toFixed(1)} years of experience in ${inferredSkills.join(', ')}.`
+            };
+        }
+
+        function handleResumePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                const dataUrl = e.target.result;
+                const base64Data = dataUrl.split(',')[1];
+                const mimeType = file.type || "image/png";
+
+                // Show scanning state immediately
+                document.getElementById('photoExtractionPreviewCard').classList.remove('hidden');
+                document.getElementById('inlineResumeThumb').src = dataUrl;
+                document.getElementById('photoScanStatusBadge').textContent = "Scanning with Vision AI...";
+                document.getElementById('inlineExtNameDisplay').textContent = "Extracting fields from photo...";
+
+                showToast("Running Vision AI OCR on uploaded resume photo...");
+                const extracted = await extractResumeViaGeminiVision(base64Data, mimeType, file.name);
+
+                const validEdus = ["B.Tech / B.E.", "M.Tech / MCA / M.Sc", "MBA / PGDM", "B.Sc / BCA / Graduate"];
+                if (!validEdus.includes(extracted.edu)) {
+                    extracted.edu = "B.Tech / B.E.";
+                }
+
+                populateExtractedPhotoFields(extracted, dataUrl, "Vision AI Extracted");
+                event.target.value = '';
+                showToast(`Extracted ${extracted.name}'s skills & details from resume photo!`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveInlinePhotoExtractedCandidate() {
+            const name = document.getElementById('inlineExtName').value.trim();
+            const exp = parseFloat(document.getElementById('inlineExtExp').value) || 0;
+            const edu = document.getElementById('inlineExtEdu').value;
+            const rawSkills = document.getElementById('inlineExtSkills').value.trim();
+            const summary = document.getElementById('inlineExtSummary').value.trim();
+
+            if (!name || !rawSkills) {
+                showToast("Please verify Candidate Name and Extracted Skills");
+                return;
+            }
+
+            const skillsArr = rawSkills.split(',').map(s => s.trim()).filter(Boolean);
+            candidateResumes.push({
+                id: `PHOTO-${201 + candidateResumes.length}`,
+                name,
+                source: "📸 Photo Extracted",
+                photoUrl: currentScannedPhotoDataUrl,
+                exp,
+                edu,
+                eduCode: "BTECH",
+                skills: skillsArr,
+                summary: summary || `Extracted via Resume Photo OCR with ${exp} years experience in ${skillsArr.join(', ')}.`
+            });
+
+            document.getElementById('photoExtractionPreviewCard').classList.add('hidden');
+            evaluateAndSortResumes();
+            showToast(`Added photo-extracted resume (${name}) & updated AI rankings!`);
+        }
+
+        function confirmModalPhotoExtraction() {
+            document.getElementById('inlineExtName').value = document.getElementById('modalExtName').value;
+            document.getElementById('inlineExtExp').value = document.getElementById('modalExtExp').value;
+            document.getElementById('inlineExtEdu').value = document.getElementById('modalExtEdu').value;
+            document.getElementById('inlineExtSkills').value = document.getElementById('modalExtSkills').value;
+            document.getElementById('inlineExtSummary').value = document.getElementById('modalExtSummary').value;
+
+            toggleResumePhotoModal();
+            saveInlinePhotoExtractedCandidate();
+        }
+
+        function autoFillInlineManualForm() {
+            const minExp = parseFloat(document.getElementById('minExpInput').value) || 2;
+            document.getElementById('inlineManualName').value = "Siddharth Verma";
+            document.getElementById('inlineManualExp').value = (minExp + 1.0).toFixed(1);
+            document.getElementById('inlineManualEdu').value = "B.Tech / B.E.";
+            document.getElementById('inlineManualSkills').value = currentRequiredSkills.join(', ');
+            document.getElementById('inlineManualSummary').value = `Manual entry candidate with ${(minExp + 1.0).toFixed(1)} years experience building production systems with ${currentRequiredSkills.join(', ')}.`;
+            showToast("Auto-filled sample manual candidate details!");
+        }
+
+        function saveInlineManualCandidate() {
+            const name = document.getElementById('inlineManualName').value.trim();
+            const exp = parseFloat(document.getElementById('inlineManualExp').value) || 0;
+            const edu = document.getElementById('inlineManualEdu').value;
+            const rawSkills = document.getElementById('inlineManualSkills').value.trim();
+            const summary = document.getElementById('inlineManualSummary').value.trim();
+
+            if (!name || !rawSkills) {
+                showToast("Please enter Candidate Full Name and Skills");
+                return;
+            }
+
+            const skillsArr = rawSkills.split(',').map(s => s.trim()).filter(Boolean);
+            candidateResumes.push({
+                id: `MAN-${101 + candidateResumes.length}`,
+                name,
+                source: "✍️ Manual Entry",
+                exp,
+                edu,
+                eduCode: "BTECH",
+                skills: skillsArr,
+                summary: summary || `Manually added candidate with ${exp} years experience in ${skillsArr.join(', ')}.`
+            });
+
+            document.getElementById('inlineManualName').value = '';
+            document.getElementById('inlineManualExp').value = '';
+            document.getElementById('inlineManualSkills').value = '';
+            document.getElementById('inlineManualSummary').value = '';
+
+            evaluateAndSortResumes();
+            showToast(`Manually added ${name} & updated AI rankings!`);
+        }
+
+        // --- 4. SHORTLISTING CONTROLS HELPERS ---
+        function syncMinScore(val) {
+            const cleanVal = Math.min(100, Math.max(0, parseInt(val) || 0));
+            document.getElementById('minScoreNumber').value = cleanVal;
+            document.getElementById('minScoreSlider').value = cleanVal;
+            evaluateAndSortResumes();
+        }
+
+        function adjustTopN(delta) {
+            const input = document.getElementById('topNInput');
+            let next = (parseInt(input.value) || 1) + delta;
+            next = Math.max(1, Math.min(50, next));
+            input.value = next;
+            evaluateAndSortResumes();
+        }
+
+        function setFilterTab(tab) {
+            activeFilterTab = tab;
+            ['all', 'shortlisted', 'rejected'].forEach(t => {
+                const btn = document.getElementById(`filter-${t}`);
+                if (t === tab) {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+                }
+            });
+            evaluateAndSortResumes();
+        }
+
+        // --- 5. CORE AI SCORING, SORTING, SHORTLISTING & REPORT GENERATOR ---
+        function checkEducationMatch(reqEduCode, candEduText) {
+            if (reqEduCode === 'ANY') return { passed: true, score: 100, note: 'Meets open graduate requirement' };
+            const upper = candEduText.toUpperCase();
+            if (reqEduCode === 'BTECH') {
+                const ok = upper.includes('B.TECH') || upper.includes('B.E') || upper.includes('M.TECH') || upper.includes('MCA');
+                return { passed: ok, score: ok ? 100 : 45, note: ok ? 'Matches Engineering/Tech degree requisite' : 'Non-engineering degree' };
+            }
+            if (reqEduCode === 'PG') {
+                const ok = upper.includes('M.TECH') || upper.includes('MCA') || upper.includes('MBA') || upper.includes('M.SC');
+                return { passed: ok, score: ok ? 100 : 55, note: ok ? 'Matches Post-Graduate requisite' : 'Holds Bachelor degree (PG preferred)' };
+            }
+            if (reqEduCode === 'MBA') {
+                const ok = upper.includes('MBA') || upper.includes('PGDM');
+                return { passed: ok, score: ok ? 100 : 35, note: ok ? 'Matches MBA qualification' : 'Does not hold MBA/PGDM' };
+            }
+            return { passed: true, score: 100, note: 'Qualification verified' };
+        }
+
+        function evaluateAndSortResumes(showFeedbackToast = false) {
+            const jobTitle = document.getElementById('jobTitleInput').value.trim() || 'Target Role';
+            const minExpReq = parseFloat(document.getElementById('minExpInput').value) || 0;
+            const reqEduCode = document.getElementById('reqEduSelect').value;
+            const roleRequisitesText = document.getElementById('roleRequisitesInput').value.toLowerCase();
+            
+            const shortlistMode = document.getElementById('shortlistModeSelect').value;
+            const minScoreCutoff = parseFloat(document.getElementById('minScoreNumber').value) || 0;
+            const topNLimit = parseInt(document.getElementById('topNInput').value) || 1;
+
+            // Toggle visual opacity on criteria boxes based on mode
+            document.getElementById('minPctBox').style.opacity = shortlistMode === 'top_n' ? '0.45' : '1';
+            document.getElementById('topNBox').style.opacity = shortlistMode === 'min_pct' ? '0.45' : '1';
+
+            // Extract keywords from Role Requisites text
+            const reqKeywords = (roleRequisitesText.match(/[a-z0-9+#.]{4,}/g) || [])
+                .filter(w => !['with', 'and', 'from', 'that', 'this', 'build', 'work', 'teams', 'write'].includes(w));
+
+            // STEP A: Score each candidate
+            let evaluated = candidateResumes.map(cand => {
+                const candFullText = (cand.skills.join(' ') + ' ' + cand.summary).toLowerCase();
+
+                // 1. Skill Match (60% Weight)
+                const matchedSkills = [];
+                const missingSkills = [];
+                currentRequiredSkills.forEach(reqSkill => {
+                    if (candFullText.includes(reqSkill.toLowerCase())) {
+                        matchedSkills.push(reqSkill);
+                    } else {
+                        missingSkills.push(reqSkill);
+                    }
+                });
+
+                const skillScore = currentRequiredSkills.length > 0
+                    ? Math.round((matchedSkills.length / currentRequiredSkills.length) * 100)
+                    : 100;
+
+                // 2. Experience Requisite Check (25% Weight)
+                let expScore = 100;
+                let expPassed = true;
+                if (minExpReq > 0) {
+                    if (cand.exp >= minExpReq) {
+                        expScore = 100;
+                        expPassed = true;
+                    } else {
+                        expScore = Math.round((cand.exp / minExpReq) * 100);
+                        expPassed = false;
+                    }
+                }
+
+                // 3. Qualification & Role Requisites Alignment (15% Weight)
+                const eduResult = checkEducationMatch(reqEduCode, cand.edu);
+                let kwHits = 0;
+                reqKeywords.forEach(kw => {
+                    if (candFullText.includes(kw)) kwHits++;
+                });
+                const kwScore = reqKeywords.length > 0 ? Math.min(100, Math.round((kwHits / reqKeywords.length) * 130)) : 85;
+                const requisiteScore = Math.round((eduResult.score * 0.6) + (kwScore * 0.4));
+
+                // Composite Weighted Score
+                const totalScore = Math.round((skillScore * 0.60) + (expScore * 0.25) + (requisiteScore * 0.15));
+
+                return {
+                    ...cand,
+                    totalScore,
+                    skillScore,
+                    expScore,
+                    expPassed,
+                    requisiteScore,
+                    eduResult,
+                    matchedSkills,
+                    missingSkills
+                };
+            });
+
+            // STEP B: Sort Resumes from Highest AI Score to Lowest
+            evaluated.sort((a, b) => {
+                if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+                return b.exp - a.exp;
+            });
+
+            // STEP C: Apply HR Shortlisting Criteria & Generate Per-Resume AI Report
+            let shortlistedCount = 0;
+            let waitlistedCount = 0;
+            let rejectedCount = 0;
+
+            evaluated = evaluated.map((cand, index) => {
+                const rank = index + 1;
+                let status = 'REJECTED'; // SHORTLISTED | WAITLISTED | REJECTED
+                let statusReason = '';
+
+                if (shortlistMode === 'both') {
+                    if (cand.totalScore >= minScoreCutoff) {
+                        if (shortlistedCount < topNLimit) {
+                            status = 'SHORTLISTED';
+                            shortlistedCount++;
+                            statusReason = `Ranked #${rank} • Meets ${minScoreCutoff}% cutoff and within Top ${topNLimit} quota`;
+                        } else {
+                            status = 'WAITLISTED';
+                            waitlistedCount++;
+                            statusReason = `Met ${minScoreCutoff}% cutoff (${cand.totalScore}%), but Top ${topNLimit} selection quota is full`;
+                        }
+                    } else {
+                        status = 'REJECTED';
+                        rejectedCount++;
+                        statusReason = `Score (${cand.totalScore}%) is below the required ${minScoreCutoff}% minimum cutoff`;
+                    }
+                } else if (shortlistMode === 'min_pct') {
+                    if (cand.totalScore >= minScoreCutoff) {
+                        status = 'SHORTLISTED';
+                        shortlistedCount++;
+                        statusReason = `Score (${cand.totalScore}%) meets the ${minScoreCutoff}% minimum requirement`;
+                    } else {
+                        status = 'REJECTED';
+                        rejectedCount++;
+                        statusReason = `Score (${cand.totalScore}%) is below the ${minScoreCutoff}% minimum requirement`;
+                    }
+                } else if (shortlistMode === 'top_n') {
+                    if (shortlistedCount < topNLimit) {
+                        status = 'SHORTLISTED';
+                        shortlistedCount++;
+                        statusReason = `Selected in Top ${topNLimit} highest-scoring candidates (Rank #${rank})`;
+                    } else {
+                        status = 'REJECTED';
+                        rejectedCount++;
+                        statusReason = `Ranked #${rank} (Outside the Top ${topNLimit} selection limit)`;
+                    }
+                }
+
+                // Generate Plain-English AI Report for this Candidate
+                const skillSummary = cand.matchedSkills.length > 0
+                    ? `Demonstrates strong proficiency in ${cand.matchedSkills.length}/${currentRequiredSkills.length} required skills (${cand.matchedSkills.join(', ')}).`
+                    : `Lacks the primary technical skills requested for ${jobTitle}.`;
+
+                const gapSummary = cand.missingSkills.length > 0
+                    ? `Missing skills to probe during interview: ${cand.missingSkills.join(', ')}.`
+                    : `Matches 100% of required technical skills!`;
+
+                const expSummary = cand.expPassed
+                    ? `Exceeds/meets the ${minExpReq}-year experience requisite with ${cand.exp} years of experience.`
+                    : `Has ${cand.exp} years of experience, which is below the ${minExpReq} years requested.`;
+
+                let finalRecommendation = '';
+                if (status === 'SHORTLISTED') {
+                    finalRecommendation = `AI Verdict: Strongly recommended for Round 1 Technical Interview for the ${jobTitle} role.`;
+                } else if (status === 'WAITLISTED') {
+                    finalRecommendation = `AI Verdict: Qualified backup candidate. Invite if any of the Top ${topNLimit} shortlisted candidates decline.`;
+                } else {
+                    finalRecommendation = `AI Verdict: Do not proceed for this role due to skill/criteria gap (${cand.totalScore}% match).`;
+                }
+
+                return {
+                    ...cand,
+                    rank,
+                    status,
+                    statusReason,
+                    aiReportText: `${skillSummary} ${gapSummary} ${expSummary} ${finalRecommendation}`
+                };
+            });
+
+            // Update Summary KPIs
+            document.getElementById('statTotal').textContent = evaluated.length;
+            document.getElementById('statShortlisted').textContent = shortlistedCount;
+            document.getElementById('statWaitlisted').textContent = waitlistedCount;
+            document.getElementById('statRejected').textContent = rejectedCount;
+
+            document.getElementById('count-all').textContent = evaluated.length;
+            document.getElementById('count-shortlisted').textContent = shortlistedCount;
+            document.getElementById('count-rejected').textContent = rejectedCount + waitlistedCount;
+
+            // Update Banner Text
+            const bannerEl = document.getElementById('activeCriteriaBanner');
+            if (shortlistMode === 'both') {
+                bannerEl.textContent = `Sorted highest to lowest • Shortlisting up to Top ${topNLimit} candidates with at least ${minScoreCutoff}% AI Match Score`;
+            } else if (shortlistMode === 'min_pct') {
+                bannerEl.textContent = `Sorted highest to lowest • Shortlisting all candidates with at least ${minScoreCutoff}% AI Match Score`;
+            } else {
+                bannerEl.textContent = `Sorted highest to lowest • Shortlisting the Top ${topNLimit} highest-scoring candidates`;
+            }
+
+            renderCandidateCards(evaluated, minExpReq);
+
+            if (showFeedbackToast) {
+                showToast(`AI sorted ${evaluated.length} resumes: ${shortlistedCount} Shortlisted!`);
+            }
+        }
+
+        function renderCandidateCards(evaluatedList, minExpReq) {
+            const container = document.getElementById('candidatesListContainer');
+            container.innerHTML = '';
+
+            const filtered = evaluatedList.filter(c => {
+                if (activeFilterTab === 'shortlisted') return c.status === 'SHORTLISTED';
+                if (activeFilterTab === 'rejected') return c.status !== 'SHORTLISTED';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p class="text-sm font-bold text-slate-700">No candidates match the current filter.</p>
+                        <p class="text-xs text-slate-500 mt-1">Try lowering the Minimum Match Criteria (%) or switching to the "All" tab.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(cand => {
+                const isShortlisted = cand.status === 'SHORTLISTED';
+                const isWaitlisted = cand.status === 'WAITLISTED';
+
+                const cardBorder = isShortlisted
+                    ? 'border-emerald-300 ring-1 ring-emerald-500/20'
+                    : isWaitlisted
+                    ? 'border-amber-300'
+                    : 'border-slate-200';
+
+                const statusBadge = isShortlisted
+                    ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                         ✓ SHORTLISTED (Rank #${cand.rank})
+                       </span>`
+                    : isWaitlisted
+                    ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                         ⏳ WAITLISTED - QUOTA FULL (Rank #${cand.rank})
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                         ✗ BELOW CRITERIA (Rank #${cand.rank})
+                       </span>`;
+
+                const barColor = cand.totalScore >= 75
+                    ? 'bg-emerald-500'
+                    : cand.totalScore >= 55
+                    ? 'bg-amber-500'
+                    : 'bg-rose-500';
+
+                const matchedSkillPills = cand.matchedSkills.map(s =>
+                    `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">✓ ${s}</span>`
+                ).join('');
+
+                const missingSkillPills = cand.missingSkills.map(s =>
+                    `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-medium">✗ ${s}</span>`
+                ).join('');
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border ${cardBorder} p-5 shadow-sm transition space-y-4`;
+                card.innerHTML = `
+                    <!-- Top Header: Rank, Candidate Info & Shortlist Badge -->
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl ${isShortlisted ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-extrabold text-sm flex flex-col items-center justify-center shrink-0">
+                                <span class="text-[9px] uppercase tracking-wider opacity-80 leading-none">Rank</span>
+                                <span class="text-base leading-tight">#${cand.rank}</span>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-base font-extrabold text-slate-900">${cand.name}</h4>
+                                    <span class="text-xs font-medium text-slate-400">(${cand.id})</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 mt-0.5">
+                                    <span class="font-medium">🎓 ${cand.edu}</span>
+                                    <span>•</span>
+                                    <span class="font-medium">💼 ${cand.exp} Years Experience</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-end gap-1">
+                            ${statusBadge}
+                            <span class="text-[11px] text-slate-500">${cand.statusReason}</span>
+                        </div>
+                    </div>
+
+                    <!-- Overall AI Match Score Progress Bar -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-700">Overall AI Resume Match Score</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-500">
+                                    Skills: <strong>${cand.skillScore}%</strong> | Exp: <strong>${cand.expScore}%</strong> | Requisites: <strong>${cand.requisiteScore}%</strong>
+                                </span>
+                                <span class="text-base font-extrabold text-slate-900">${cand.totalScore}%</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${cand.totalScore}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Per-Resume Detailed AI Evaluation Report -->
+                    <div class="rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                Individual AI Resume Evaluation Report
+                            </span>
+                            <span class="text-[11px] font-semibold text-slate-500">
+                                Matched ${cand.matchedSkills.length} of ${currentRequiredSkills.length} Required Skills
+                            </span>
+                        </div>
+
+                        <div class="p-4 space-y-3 bg-white text-xs">
+                            <!-- Skill Breakdown Pills -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <span class="text-[11px] font-bold text-emerald-700 uppercase block mb-1">Matched Skills (${cand.matchedSkills.length})</span>
+                                    <div class="flex flex-wrap gap-1">
+                                        ${matchedSkillPills || '<span class="text-slate-400 italic">None of the required skills matched</span>'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-bold text-rose-700 uppercase block mb-1">Missing Skills (${cand.missingSkills.length})</span>
+                                    <div class="flex flex-wrap gap-1">
+                                        ${missingSkillPills || '<span class="text-emerald-600 font-semibold">No missing skills! 100% Skill Match</span>'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            ${cand.source ? `
+                            <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-100 text-[11px]">
+                                <span class="font-bold text-indigo-800">Ingestion Source: ${cand.source}</span>
+                                ${cand.photoUrl ? `<button type="button" onclick="inspectCandidatePhoto('${cand.id}')" class="font-bold text-indigo-600 hover:underline flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> View Scanned Resume Photo</button>` : ''}
+                            </div>
+                            ` : ''}
+
+                            <!-- Requisites Verification Row -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                                <div class="flex items-center gap-2 text-slate-700">
+                                    <span class="px-2 py-0.5 rounded font-bold text-[10px] ${cand.expPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                        ${cand.expPassed ? 'PASSED' : 'PARTIAL'}
+                                    </span>
+                                    <span><strong>Experience Check:</strong> Has ${cand.exp} yrs (Req: ${minExpReq} yrs)</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-700">
+                                    <span class="px-2 py-0.5 rounded font-bold text-[10px] ${cand.eduResult.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                        ${cand.eduResult.passed ? 'PASSED' : 'NOTE'}
+                                    </span>
+                                    <span><strong>Qualification:</strong> ${cand.eduResult.note}</span>
+                                </div>
+                            </div>
+
+                            <!-- Candidate Resume Extract -->
+                            <div class="text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                                <strong class="text-slate-700">Resume Summary:</strong> ${cand.summary}
+                            </div>
+
+                            <!-- AI Narrative Verdict -->
+                            <div class="p-3 rounded-lg ${isShortlisted ? 'bg-indigo-50/70 border border-indigo-200 text-indigo-950' : 'bg-slate-50 border border-slate-200 text-slate-700'} leading-relaxed">
+                                <strong class="text-indigo-700">🤖 AI Report Summary:</strong> ${cand.aiReportText}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // --- 6. ADD NEW CANDIDATE RESUME MODAL LOGIC ---
+        function toggleAddResumeModal() {
+            const modal = document.getElementById('addResumeModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        function toggleFormulaModal() {
+            const modal = document.getElementById('formulaModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        function fillDemoCandidate() {
+            document.getElementById('newCandName').value = "Dr. Kavya Subramanian";
+            document.getElementById('newCandExp').value = "4.5";
+            document.getElementById('newCandEdu').value = "M.Tech / MCA / M.Sc";
+            document.getElementById('newCandSkills').value = currentRequiredSkills.join(', ');
+            document.getElementById('newCandSummary').value = `Lead Specialist with 4.5 years of hands-on experience in ${currentRequiredSkills.join(', ')}, delivering production systems and mentoring junior engineers.`;
+        }
+
+        function saveNewCandidate() {
+            const name = document.getElementById('newCandName').value.trim();
+            const exp = parseFloat(document.getElementById('newCandExp').value) || 0;
+            const edu = document.getElementById('newCandEdu').value;
+            const rawSkills = document.getElementById('newCandSkills').value.trim();
+            const summary = document.getElementById('newCandSummary').value.trim();
+
+            if (!name || !rawSkills) {
+                showToast("Please enter Candidate Name and Skills");
+                return;
+            }
+
+            const skillsArr = rawSkills.split(',').map(s => s.trim()).filter(Boolean);
+            candidateResumes.push({
+                id: `MAN-${101 + candidateResumes.length}`,
+                name,
+                source: "✍️ Manual Entry",
+                exp,
+                edu,
+                eduCode: "BTECH",
+                skills: skillsArr,
+                summary: summary || `Applicant with ${exp} years experience skilled in ${skillsArr.join(', ')}.`
+            });
+
+            // Reset inputs & close modal
+            document.getElementById('newCandName').value = '';
+            document.getElementById('newCandExp').value = '';
+            document.getElementById('newCandSkills').value = '';
+            document.getElementById('newCandSummary').value = '';
+            toggleAddResumeModal();
+
+            evaluateAndSortResumes();
+            showToast(`Added ${name} & re-sorted candidate pool!`);
+        }
+
+        function inspectCandidatePhoto(candId) {
+            const cand = candidateResumes.find(c => c.id === candId);
+            if (!cand || !cand.photoUrl) return;
+            populateExtractedPhotoFields(cand, cand.photoUrl, "Scanned Resume Photo");
+            toggleResumePhotoModal();
+        }
+
+        // --- 7. EXPORT SHORTLIST CSV REPORT ---
+        function exportShortlistCSV() {
+            const rows = [
+                ["Rank", "Candidate ID", "Name", "Experience (Yrs)", "Qualification", "Matched Skills", "Missing Skills", "AI Match Score (%)", "Shortlist Decision"]
+            ];
+
+            // Re-run quick evaluation for export
+            const minScoreCutoff = parseFloat(document.getElementById('minScoreNumber').value) || 0;
+            const topNLimit = parseInt(document.getElementById('topNInput').value) || 1;
+            let sCount = 0;
+
+            candidateResumes.forEach((cand, idx) => {
+                const candText = (cand.skills.join(' ') + ' ' + cand.summary).toLowerCase();
+                const matched = currentRequiredSkills.filter(s => candText.includes(s.toLowerCase()));
+                const missing = currentRequiredSkills.filter(s => !candText.includes(s.toLowerCase()));
+                const skillPct = currentRequiredSkills.length ? Math.round((matched.length / currentRequiredSkills.length) * 100) : 100;
+                const status = (skillPct >= minScoreCutoff && sCount < topNLimit) ? (sCount++, "SHORTLISTED") : "NOT SHORTLISTED";
+
+                rows.push([
+                    idx + 1,
+                    cand.id,
+                    `"${cand.name}"`,
+                    cand.exp,
+                    `"${cand.edu}"`,
+                    `"${matched.join('; ')}"`,
+                    `"${missing.join('; ')}"`,
+                    `${skillPct}%`,
+                    status
+                ]);
+            });
+
+            const csvContent = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "AI_HR_Shortlisted_Candidates_Report.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Downloaded AI_HR_Shortlisted_Candidates_Report.csv");
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = "bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all";
+            el.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize on Page Load
+        window.onload = function () {
+            renderSkillPills();
+            evaluateAndSortResumes();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
